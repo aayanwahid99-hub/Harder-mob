@@ -3,14 +3,26 @@ on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { mc: '26.3', api: '0.170.0+26.3' }
+          - { mc: '26.4', api: '0.169.4+26.4' }
+          - { mc: '26.4.1', api: '0.170.1+26.4.1' }
     steps:
       - uses: actions/checkout@v4
       - run: unzip harder-mobs.zip
+      - name: Set version
+        working-directory: harder-mobs
+        run: |
+          sed -i "s/minecraft:26.4.1/minecraft:${{ matrix.mc }}/; s/fabric-api:0.170.1+26.4.1/fabric-api:${{ matrix.api }}/; s/version = '0.2.0'/version = '0.2.0+${{ matrix.mc }}'/" build.gradle
+          sed -i 's/"minecraft": "26.4.1"/"minecraft": "${{ matrix.mc }}"/; s/"version": "0.2.0"/"version": "0.2.0+${{ matrix.mc }}"/' src/main/resources/fabric.mod.json
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 21 }
+        with: { distribution: temurin, java-version: 25 }
       - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: '8.10' }
+        with: { gradle-version: '9.8.0' }
       - run: gradle build
         working-directory: harder-mobs
       - uses: actions/upload-artifact@v4
-        with: { name: harder-mobs-jar, path: harder-mobs/build/libs/*.jar }
+        with: { name: 'harder-mobs-${{ matrix.mc }}', path: harder-mobs/build/libs/*.jar }
